@@ -5,6 +5,8 @@ const switchButton = document.querySelector("#switch-camera");
 const downloadLink = document.querySelector("#download");
 const permissionMessage = document.querySelector("#permission-message");
 const errorMessage = document.querySelector("#error");
+const cameraStatus = document.querySelector("#camera-status");
+const flash = document.querySelector("#flash");
 
 let stream = null;
 let facingMode = "environment";
@@ -13,9 +15,13 @@ async function startCamera() {
   errorMessage.textContent = "";
   captureButton.disabled = true;
   switchButton.disabled = true;
+  cameraStatus.className = "camera-status";
+  cameraStatus.innerHTML = "<span></span> Connecting";
 
   if (!navigator.mediaDevices?.getUserMedia) {
     permissionMessage.hidden = false;
+    cameraStatus.className = "camera-status error";
+    cameraStatus.innerHTML = "<span></span> Camera unavailable";
     errorMessage.textContent =
       "Camera access is not supported in this browser.";
     return;
@@ -32,12 +38,20 @@ async function startCamera() {
     });
 
     video.srcObject = stream;
+    video.classList.toggle("mirrored", facingMode === "user");
     await video.play();
     permissionMessage.hidden = true;
     captureButton.disabled = false;
-    switchButton.disabled = stream.getVideoTracks().length < 2 ? false : false;
+    cameraStatus.className = "camera-status ready";
+    cameraStatus.innerHTML = "<span></span> Camera ready";
+
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cameras = devices.filter((device) => device.kind === "videoinput");
+    switchButton.disabled = cameras.length < 2;
   } catch (error) {
     permissionMessage.hidden = false;
+    cameraStatus.className = "camera-status error";
+    cameraStatus.innerHTML = "<span></span> Camera offline";
     errorMessage.textContent =
       error.name === "NotAllowedError"
         ? "Camera permission was denied. Enable it in your browser settings."
@@ -66,6 +80,9 @@ function takePhoto() {
   video.hidden = true;
   canvas.style.display = "block";
   captureButton.querySelector(".capture-ring").style.background = "#aaa8ff";
+  flash.classList.remove("active");
+  void flash.offsetWidth;
+  flash.classList.add("active");
 }
 
 function resetPreview() {
